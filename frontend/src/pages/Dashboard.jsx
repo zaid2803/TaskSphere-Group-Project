@@ -1,6 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 
-const API_URL = "http://127.0.0.1:8000/api/tasks/";
+const API_URL = "http://localhost:8000/api/tasks/";
+
+function getCookie(name) {
+  const cookies = document.cookie.split(";");
+
+  for (let cookie of cookies) {
+    cookie = cookie.trim();
+
+    if (cookie.startsWith(name + "=")) {
+      return decodeURIComponent(cookie.substring(name.length + 1));
+    }
+  }
+
+  return null;
+}
 
 function Dashboard() {
   const [tasks, setTasks] = useState([]);
@@ -29,15 +43,15 @@ useEffect(() => {
 const totalTasks = tasks.length;
 
 const todoTasks = tasks.filter(
-  (task) => task.status === "todo"
+  (task) => task.status === "Pending" || task.status === "todo"
 ).length;
 
 const inProgressTasks = tasks.filter(
-  (task) => task.status === "in_progress"
+  (task) => task.status === "In Progress" || task.status === "in_progress"
 ).length;
 
 const completedTasks = tasks.filter(
-  (task) => task.status === "completed"
+  (task) => task.status === "Completed" || task.status === "completed"
 ).length;
 
 const completionRate =
@@ -67,10 +81,18 @@ const fetchTasks = async () => {
   try {
     setLoading(true);
 
-    const response = await fetch(API_URL);
-    const data = await response.json();
+   const response = await fetch(API_URL, {
+  credentials: "include",
+});
 
-    setTasks(data);
+const data = await response.json();
+console.log("API TASK DATA:", data);
+if (response.ok && Array.isArray(data)) {
+  setTasks(data);
+} else {
+  console.error("Failed to fetch tasks:", data);
+  setTasks([]);
+}
   } catch (error) {
     console.error(error);
   } finally {
@@ -91,9 +113,11 @@ const fetchTasks = async () => {
     try {
       const response = await fetch(API_URL, {
         method: "POST",
+        credentials: "include",
         headers: {
-          "Content-Type": "application/json",
-        },
+  "Content-Type": "application/json",
+  "X-CSRFToken": getCookie("csrftoken"),
+},
         body: JSON.stringify({
           title,
           description,
@@ -131,10 +155,12 @@ const fetchTasks = async () => {
   const updateTask = async () => {
     try {
       const response = await fetch(`${API_URL}${editingId}/`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+  method: "PUT",
+  credentials: "include",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRFToken": getCookie("csrftoken"),
+  },
         body: JSON.stringify({
           title,
           description,
@@ -176,8 +202,12 @@ const fetchTasks = async () => {
 
     try {
       const response = await fetch(`${API_URL}${id}/`, {
-        method: "DELETE",
-      });
+  method: "DELETE",
+  credentials: "include",
+  headers: {
+    "X-CSRFToken": getCookie("csrftoken"),
+  },
+});
 
       if (response.ok) {
         await fetchTasks();
@@ -549,11 +579,13 @@ const fetchTasks = async () => {
               <td style={td}>{task.description}</td>
 
               <td style={td}>
-                {task.status === "todo"
-                  ? "To Do"
-                  : task.status === "in_progress"
-                  ? "In Progress"
-                  : "Completed"}
+              {task.status === "Pending" || task.status === "todo"
+  ? "To Do"
+  : task.status === "In Progress" || task.status === "in_progress"
+  ? "In Progress"
+  : task.status === "Completed" || task.status === "completed"
+  ? "Completed"
+  : task.status}
               </td>
 
         <td style={td}>
