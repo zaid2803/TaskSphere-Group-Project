@@ -12,31 +12,45 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
-    e.preventDefault();
+ const handleLogin = async (e) => {
+  e.preventDefault();
 
-    setError("");
+  setError("");
 
-    if (!email.trim() || !password.trim()) {
-      setError("Please enter email and password.");
-      return;
-    }
+  if (!email.trim() || !password.trim()) {
+    setError("Please enter email and password.");
+    return;
+  }
 
-    setLoading(true);
+  setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
+  try {
+    const response = await fetch("http://localhost:8000/api-login/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({
+  email: email,
+  password: password,
+}),
+    });
 
-      console.log({
-        email,
-        password,
-        rememberMe,
-      });
+    const data = await response.json();
 
+    if (response.ok) {
       navigate("/dashboard");
-    }, 1500);
-  };
-
+    } else {
+      setError(data.error || "Invalid email or password.");
+    }
+  } catch (error) {
+    console.error(error);
+    setError("Unable to connect to the server.");
+  } finally {
+    setLoading(false);
+  }
+};
   return (
     <div className="login-container">
       <div className="login-card">
