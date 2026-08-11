@@ -333,7 +333,7 @@ if (response.ok && Array.isArray(data)) {
       fontWeight: "700",
     }}
   >
-    👋 Welcome Back!
+    👋Hi, Welcome Back!
   </h1>
 
   <p
